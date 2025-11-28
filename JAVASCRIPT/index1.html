@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+ 
+<input type="number" id="num1" placeholder="Enter first number"><br>
+<input type="number" id="num2" placeholder="Enter second number"><br>
+<button type="button" id="add">Add Fixed Numbers</button><br>
+<button type="button" id="add1">Add Input Numbers</button>
+
+<!-- Place to show the result -->
+<p id="result"></p>
+
+<script>
+function add(a, b) {
+  let c = a + b;
+  document.getElementById("result").innerText = "The sum is  fixed= " + c;
+}
+
+function add1(a, b) {
+  let c = a + b;
+  document.getElementById("result").innerText = "The sum is input = " + c;
+}
+
+let go = document.getElementById("add");
+go.addEventListener("click", function() {
+  add(40, 60);  // fixed numbers
+});
+
+let go1 = document.getElementById("add1");
+go1.addEventListener("click", function() {
+  let a = parseInt(document.getElementById("num1").value);
+  let b = parseInt(document.getElementById("num2").value);
+  add1(a, b);   // input numbers
+});
+</script>
+
+
+</body>
+</html>

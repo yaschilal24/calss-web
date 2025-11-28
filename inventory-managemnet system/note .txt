@@ -1,0 +1,387 @@
+# Inventory Frontend (React + Vite + Tailwind)
+
+This canvas contains a full frontend scaffold for the Inventory Management System. It is a multi-file project represented below as filename headers followed by code blocks. Copy each file into your local project to run.
+
+---
+
+<!-- package.json -->
+
+### package.json
+```json
+{
+  "name": "inventory-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest"
+  },
+  "dependencies": {
+    "axios": "^1.5.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.14.1",
+    "clsx": "^1.2.1"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.14",
+    "postcss": "^8.4.24",
+    "tailwindcss": "^3.5.2",
+    "vite": "^5.0.0",
+    "@vitejs/plugin-react": "^4.0.0",
+    "vitest": "^1.2.0"
+  }
+}
+```
+
+---
+
+### vite.config.js
+```js
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+  server: { port: 3000 }
+})
+```
+
+---
+
+### tailwind.config.cjs
+```js
+module.exports = {
+  content: ['./index.html', './src/**/*.{js,jsx}'],
+  theme: { extend: {} },
+  plugins: []
+}
+```
+
+---
+
+### postcss.config.cjs
+```js
+module.exports = {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {}
+  }
+}
+```
+
+---
+
+### index.html
+```html
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inventory App</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+```
+
+---
+
+### src/main.jsx
+```jsx
+import React from 'react'
+import { createRoot } from 'react-dom/client'
+import { BrowserRouter } from 'react-router-dom'
+import App from './App'
+import './index.css'
+
+createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </React.StrictMode>
+)
+```
+
+---
+
+### src/index.css
+```css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body { @apply bg-gray-50 text-gray-800; }
+```
+
+---
+
+### src/App.jsx
+```jsx
+import React from 'react'
+import { Routes, Route, Navigate } from 'react-router-dom'
+import Dashboard from './pages/Dashboard'
+import Products from './pages/Products'
+import Login from './pages/Login'
+import Nav from './components/Nav'
+import PrivateRoute from './components/PrivateRoute'
+
+export default function App(){
+  return (
+    <div className="min-h-screen">
+      <Nav />
+      <div className="max-w-6xl mx-auto p-4">
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/" element={<PrivateRoute><Dashboard/></PrivateRoute>} />
+          <Route path="/products" element={<PrivateRoute><Products/></PrivateRoute>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </div>
+    </div>
+  )
+}
+```
+
+---
+
+### src/services/api.js
+```js
+import axios from 'axios'
+
+const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000/api' })
+
+api.interceptors.request.use(cfg => {
+  const token = localStorage.getItem('token')
+  if (token) cfg.headers['Authorization'] = `Bearer ${token}`
+  return cfg
+})
+
+export default api
+```
+
+---
+
+### src/components/Nav.jsx
+```jsx
+import React from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+
+export default function Nav(){
+  const navigate = useNavigate()
+  const logout = () => { localStorage.removeItem('token'); navigate('/login') }
+  const logged = !!localStorage.getItem('token')
+  return (
+    <nav className="bg-white shadow">
+      <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <Link to="/" className="font-bold">Inventory</Link>
+          {logged && <Link to="/products" className="text-sm">Products</Link>}
+        </div>
+        <div>
+          {logged ? (
+            <button onClick={logout} className="px-3 py-1 border rounded">Logout</button>
+          ) : (
+            <Link to="/login" className="px-3 py-1 border rounded">Login</Link>
+          )}
+        </div>
+      </div>
+    </nav>
+  )
+}
+```
+
+---
+
+### src/components/PrivateRoute.jsx
+```jsx
+import React from 'react'
+import { Navigate } from 'react-router-dom'
+
+export default function PrivateRoute({ children }){
+  const token = localStorage.getItem('token')
+  return token ? children : <Navigate to="/login" replace />
+}
+```
+
+---
+
+### src/pages/Login.jsx
+```jsx
+import React, { useState } from 'react'
+import api from '../services/api'
+import { useNavigate } from 'react-router-dom'
+
+export default function Login(){
+  const [email,setEmail]=useState('')
+  const [password,setPassword]=useState('')
+  const [err,setErr]=useState('')
+  const nav = useNavigate()
+
+  const submit = async (e) => {
+    e.preventDefault()
+    try{
+      const res = await api.post('/auth/login',{ email, password })
+      localStorage.setItem('token', res.data.token)
+      nav('/')
+    } catch (err){ setErr(err.response?.data?.message || 'Login failed') }
+  }
+
+  return (
+    <div className="max-w-md mx-auto mt-12 bg-white p-6 rounded shadow">
+      <h2 className="text-2xl mb-4">Login</h2>
+      {err && <div className="text-red-600 mb-2">{err}</div>}
+      <form onSubmit={submit} className="space-y-3">
+        <input required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email" className="w-full p-2 border rounded" />
+        <input required type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password" className="w-full p-2 border rounded" />
+        <button className="w-full p-2 bg-blue-600 text-white rounded">Sign In</button>
+      </form>
+    </div>
+  )
+}
+```
+
+---
+
+### src/pages/Dashboard.jsx
+```jsx
+import React from 'react'
+
+export default function Dashboard(){
+  return (
+    <div>
+      <h1 className="text-3xl font-semibold mb-4">Dashboard</h1>
+      <div className="grid grid-cols-3 gap-4">
+        <div className="p-4 bg-white rounded shadow">Total Products<br/><span className="text-2xl font-bold">—</span></div>
+        <div className="p-4 bg-white rounded shadow">Low Stock<br/><span className="text-2xl font-bold">—</span></div>
+        <div className="p-4 bg-white rounded shadow">Recent Movements<br/><span className="text-2xl font-bold">—</span></div>
+      </div>
+    </div>
+  )
+}
+```
+
+---
+
+### src/pages/Products.jsx
+```jsx
+import React, { useEffect, useState } from 'react'
+import api from '../services/api'
+import ProductForm from './ProductForm'
+
+export default function Products(){
+  const [products,setProducts] = useState([])
+  const [selected,setSelected] = useState(null)
+
+  const load = async ()=>{
+    const res = await api.get('/products')
+    setProducts(res.data)
+  }
+  useEffect(()=>{ load() }, [])
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl">Products</h1>
+        <button onClick={load} className="px-3 py-1 border rounded">Refresh</button>
+      </div>
+
+      <div className="grid grid-cols-3 gap-4">
+        {products.map(p=> (
+          <div key={p.id} className="p-4 bg-white rounded shadow">
+            <h2 className="font-semibold">{p.name}</h2>
+            <p className="text-sm">SKU: {p.sku}</p>
+            <p className="mt-2">Qty: <span className="font-bold">{p.quantity}</span></p>
+            <div className="mt-3 flex gap-2">
+              <button onClick={()=>setSelected(p)} className="px-2 py-1 border rounded">Move Stock</button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {selected && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center">
+          <div className="bg-white p-4 rounded w-96">
+            <h3 className="font-semibold mb-2">Move Stock — {selected.name}</h3>
+            <ProductForm productId={selected.id} onDone={()=>{ setSelected(null); load() }} />
+            <div className="text-right mt-2">
+              <button onClick={()=>setSelected(null)} className="text-sm">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  )
+}
+```
+
+---
+
+### src/pages/ProductForm.jsx
+```jsx
+import React, { useState } from 'react'
+import api from '../services/api'
+
+export default function ProductForm({ productId, onDone }){
+  const [type,setType]=useState('IN')
+  const [qty,setQty]=useState(0)
+  const [note,setNote]=useState('')
+  const [err,setErr]=useState('')
+
+  const submit = async e => {
+    e.preventDefault()
+    try{
+      await api.post(`/products/${productId}/move`, { type, qty: Number(qty), note })
+      onDone?.()
+    } catch (e){ setErr(e.response?.data?.message || 'Error') }
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-2">
+      {err && <div className="text-red-600">{err}</div>}
+      <div className="flex gap-2">
+        <select value={type} onChange={e=>setType(e.target.value)} className="flex-1 p-2 border rounded">
+          <option value="IN">Stock In</option>
+          <option value="OUT">Stock Out</option>
+        </select>
+        <input type="number" value={qty} onChange={e=>setQty(e.target.value)} className="w-24 p-2 border rounded" />
+      </div>
+      <input value={note} onChange={e=>setNote(e.target.value)} placeholder="Note (optional)" className="w-full p-2 border rounded" />
+      <div className="flex justify-end gap-2">
+        <button type="button" onClick={onDone} className="px-3 py-1">Cancel</button>
+        <button type="submit" className="px-3 py-1 bg-blue-600 text-white rounded">Submit</button>
+      </div>
+    </form>
+  )
+}
+```
+
+---
+
+### README.md
+```md
+# Inventory Frontend
+
+## Setup
+
+1. Install dependencies: `npm install`
+2. Run dev server: `npm run dev` (open http://localhost:3000)
+3. Configure backend URL: create `.env` with `VITE_API_URL=http://localhost:4000/api` if backend runs elsewhere.
+
+This frontend expects the backend to expose `/api/auth/login` and `/api/products` plus `/api/products/:id/move` endpoints as described in the backend scaffold.
+```
+
+---
+
+# End of files
+
+
+

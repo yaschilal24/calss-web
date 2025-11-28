@@ -1,0 +1,75 @@
+ <!DOCTYPE html>
+ <html lang="en">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="./style.css">
+    </head>
+    <body>
+        <style>
+ul em {
+  color: red;
+}
+</style>
+
+<ul>
+  <li><em>Important text</em></li>
+</ul>
+<p><em>Not affected</em></p>
+<style>
+body > p {
+  color: blue;
+}
+</style>
+
+<body>
+  <p>Direct child of body (blue)</p>
+  <div>
+    <p>Nested inside div (not blue)</p>
+  </div>
+</body>
+    <style>
+input[type="text"] {
+  border: 2px solid green;
+}
+input[type="submit"] {
+  border: 2px solid red;
+}
+</style>
+<style>
+div p {
+  color: red;
+}
+</style>
+
+<div>
+  <p>Direct child → red</p>
+  <section>
+    <p>Nested deeper → also red</p>
+  </section>
+</div>
+
+
+<form>
+  <input type="text" placeholder="Text field" />
+  <input type="submit" value="Submit" />
+</form>
+<style>
+div > p {
+  color: blue;
+}
+</style>
+
+<div>
+  <p>Direct child → blue</p>
+  <section>
+    <p>Nested deeper → NOT blue</p>
+  </section>
+</div>
+
+
+    <h1> this is tsraing h one tag </h1>
+    <h2>  this also htwo traing tag</h2>
+    </body>
+ </html>
